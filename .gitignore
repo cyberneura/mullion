@@ -10,3 +10,6 @@ out/
 
 # Native icon outputs are versioned with their inputs.
 !resources/icon.icns
+
+# scripts/write-build-info.js writes it right before electron-builder runs.
+build-info.json
