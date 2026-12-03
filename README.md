@@ -243,10 +243,11 @@ control the tray-menu gesture themselves.
 
 | Item | Result |
 |---|---|
+| **About Mullion** | show the version and when this build was made |
+| **Third-Party Licenses** | show the licenses of the software Mullion bundles |
 | **Close** | quit Mullion |
 | **Reload** | reload the current URL |
 | **Restart** | go back to the pages given on the command line and re-run the scripts |
-| **Third-Party Licenses** | show the licenses of the software Mullion bundles |
 
 Closing the window (`Cmd/Ctrl+W` on the last tab) only puts it away — **Close**
 is what ends the session.
@@ -289,6 +290,8 @@ src/titlebar.*           the title bar renderer
 src/qr.*                 the QR code window renderer
 src/settings.js          window bounds and preferences in userData
 src/notices.js           reads LICENSE / THIRD-PARTY-NOTICES.txt (unit tested)
+src/build-info.js        build time and time zone name for About (unit tested)
+src/about.*              the About window renderer
 scripts/                 macOS bundle naming for development, the release, and the notices
 third-party/             license texts of assets vendored without a package
 ```
@@ -314,6 +317,20 @@ MIT. See [LICENSE](LICENSE).
 The toolbar glyphs are [Bootstrap Icons](https://icons.getbootstrap.com/) 1.13.1
 (MIT), inlined as SVG in `src/navigation.html` rather than pulled in as a
 webfont or a dependency.
+
+## About
+
+**Mullion → About Mullion** on macOS, **Help → About Mullion** elsewhere, and
+the top of the tray menu in menu bar mode open a small window with two lines:
+
+```
+Version 0.4.0
+(2026-12-03 10:20 JST)
+```
+
+The second line is when the build was made, shown in the time zone of the
+machine looking at it. A run from a checkout (`pnpm start`) says
+`(development build)` instead.
 
 ## Third-party licenses
 

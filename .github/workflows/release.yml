@@ -309,6 +309,13 @@ jobs:
             echo "::error::LICENSES.chromium.html is missing from the app bundle."
             exit 1
           }
+          # The About window reads the build time from build-info.json, which
+          # `pnpm dist` writes. A file left out of build.files is skipped
+          # silently, and the release would then say "(development build)".
+          node scripts/check-build-info.js "$APP/Contents/Resources/app.asar" || {
+            echo "::error::build-info.json is missing or stale in app.asar."
+            exit 1
+          }
           codesign --verify --deep --strict --verbose=2 "$APP"
           codesign --display --verbose=4 "$APP" 2>&1 | grep -q "Authority=Developer ID Application" || {
             echo "::error::The app is not signed with a Developer ID Application certificate."

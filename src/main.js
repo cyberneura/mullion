@@ -15,6 +15,7 @@ const { loadState, saveState } = require('./settings');
 const { imageTooLarge } = require('./images');
 const qrcode = require('./qrcode');
 const { noticesPath, licenseText } = require('./notices');
+const { readBuiltAt, versionLine, buildTimeLine, localBuildTime, intlZoneName } = require('./build-info');
 
 // Heights of the two rows the navigation view can show. The view is sized to
 // their sum and the page hides the rows it was told not to draw, so the main
@@ -59,6 +60,7 @@ let navigationView = null;
 let titleBarView = null;
 let qrWindow = null;
 let licensesWindow = null;
+let aboutWindow = null;
 let tray = null;
 let menubarBlurController = null;
 let quitting = false;
@@ -148,8 +150,6 @@ function start() {
       const icon = nativeImage.createFromPath(path.join(__dirname, '..', 'resources', 'app-icons', 'AppIcon.iconset', 'icon_512x512@2x.png'));
       if (!icon.isEmpty()) app.dock.setIcon(icon);
     }
-
-    app.setAboutPanelOptions({ applicationName: APP_NAME, applicationVersion: pkg.version });
 
     // The menu is installed even in menu bar mode: it is where the keyboard
     // accelerators live, and they have to keep working when the popover is up.
@@ -339,8 +339,9 @@ function createWindow() {
     // `window-all-closed` from firing: the app would stay running with nothing
     // left but a code for a page that is gone.
     if (qrWindow && !qrWindow.isDestroyed()) qrWindow.destroy();
-    // Same for the license window.
+    // Same for the license and About windows.
     if (licensesWindow && !licensesWindow.isDestroyed()) licensesWindow.destroy();
+    if (aboutWindow && !aboutWindow.isDestroyed()) aboutWindow.destroy();
     mainWindow = null;
     menubarBlurController = null;
     navigationView = null;
@@ -1070,6 +1071,60 @@ function showContentMenu(tab) {
   ]).popup({ window: mainWindow });
 }
 
+// The standard About panel (`role: 'about'`) has room for one version line
+// only, so About is a window of its own: "Version N.N.N" over the build time in
+// the local time zone of this machine. The main process formats both lines and
+// hands them over in the query string; the page has no preload.
+async function showAbout() {
+  if (aboutWindow && !aboutWindow.isDestroyed()) {
+    aboutWindow.show();
+    aboutWindow.focus();
+    return;
+  }
+  // A checkout can hold a build-info.json left behind by `pnpm run pack`; it
+  // describes that package, not this run.
+  const builtAt = app.isPackaged ? readBuiltAt(app.getAppPath()) : null;
+  let built = '(development build)';
+  if (builtAt !== null) {
+    const local = await localBuildTime(builtAt);
+    if (local) {
+      built = `(${local})`;
+    } else {
+      const date = new Date(builtAt * 1000);
+      built = buildTimeLine(date, intlZoneName(date));
+    }
+  }
+  // A second click can arrive while date(1) is answering.
+  if (aboutWindow && !aboutWindow.isDestroyed()) {
+    aboutWindow.focus();
+    return;
+  }
+  aboutWindow = new BrowserWindow({
+    width: 300,
+    height: 200,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    title: `About ${APP_NAME}`,
+    backgroundColor: '#1b1c1f',
+    autoHideMenuBar: true,
+    alwaysOnTop: cli.alwaysOnTop || cli.menubar,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+  const opened = aboutWindow;
+  opened.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  opened.webContents.on('will-navigate', (event) => event.preventDefault());
+  opened.on('closed', () => {
+    if (aboutWindow === opened) aboutWindow = null;
+  });
+  opened.loadFile(path.join(__dirname, 'about.html'), { query: { version: versionLine(pkg.version), built } });
+}
+
 // THIRD-PARTY-NOTICES.txt as plain text, straight out of app.asar. A text/plain
 // document has no script and no links, and the window gets no preload, so it
 // needs nothing from the main process beyond the file itself.
@@ -1112,7 +1167,7 @@ function buildAppMenu() {
           {
             label: APP_NAME,
             submenu: [
-              { role: 'about' },
+              { label: `About ${APP_NAME}`, click: showAbout },
               { label: 'Third-Party Licenses', click: showThirdPartyLicenses },
               { type: 'separator' },
               { role: 'services' },
@@ -1181,8 +1236,18 @@ function buildAppMenu() {
       ]
     },
     { label: 'Window', submenu: [{ role: 'minimize' }, ...(isMac ? [{ role: 'zoom' }, { role: 'front' }] : [])] },
-    // Off macOS there is no application menu, and no About either.
-    ...(isMac ? [] : [{ role: 'help', submenu: [{ label: 'Third-Party Licenses', click: showThirdPartyLicenses }] }])
+    // Off macOS there is no application menu, so About lives in Help.
+    ...(isMac
+      ? []
+      : [
+          {
+            role: 'help',
+            submenu: [
+              { label: `About ${APP_NAME}`, click: showAbout },
+              { label: 'Third-Party Licenses', click: showThirdPartyLicenses }
+            ]
+          }
+        ])
   ]);
 }
 
@@ -1195,13 +1260,14 @@ function createTray() {
   tray.setToolTip(cli.title || 'Mullion');
 
   const contextMenu = Menu.buildFromTemplate([
+    // In menu bar mode the dock icon is hidden and so is the application menu
+    // with it, so this is the only place About and the licenses can be reached from.
+    { label: `About ${APP_NAME}`, click: showAbout },
+    { label: 'Third-Party Licenses', click: showThirdPartyLicenses },
+    { type: 'separator' },
     { label: 'Close', click: () => { quitting = true; app.quit(); } },
     { label: 'Reload', click: () => activeTab() && activeTab().view.webContents.reload() },
-    { label: 'Restart', click: restartTargets },
-    { type: 'separator' },
-    // In menu bar mode the dock icon is hidden and so is the application menu
-    // with it, so this is the only place the licenses can be reached from.
-    { label: 'Third-Party Licenses', click: showThirdPartyLicenses }
+    { label: 'Restart', click: restartTargets }
   ]);
   contextMenu.on('menu-will-close', () => {
     if (menubarBlurController) menubarBlurController.onBlur();

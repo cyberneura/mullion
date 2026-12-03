@@ -134,13 +134,40 @@ release, then verified) and `publish`. Points that are not obvious:
   so it is good for checking what went into the bundle and little else.
   Gatekeeper behaviour can only be judged on the notarized artefact from CI.
 
+## About window
+
+- **Not the standard About panel.** `role: 'about'` / `setAboutPanelOptions` has
+  room for one version line only, and every Cyberneura desktop app shows
+  `Version N.N.N` over `(YYYY-mm-dd HH:MM <zone>)`, the build time in the local
+  time zone of the machine showing it. `showAbout()` in `main.js` formats both
+  lines and passes them to `src/about.html` in the query string; the window has
+  no preload and the page only sets `textContent`.
+- **The build time is a Unix time in `build-info.json`**, written by
+  `scripts/write-build-info.js` from `pnpm run pack` / `pnpm dist` right before
+  electron-builder, and packaged through `build.files`. It is gitignored and
+  never formatted at build time: the release is built in UTC. `SOURCE_DATE_EPOCH`
+  overrides the clock. Without the file (`pnpm start`) the line reads
+  `(development build)`. release.yml checks the file is in app.asar and fresh
+  (`scripts/check-build-info.js`), since a missing `build.files` entry fails
+  silently.
+- **The second line comes from date(1)**, not `Intl`: `/bin/date -r <epoch> '+%Y-%m-%d %H:%M %Z'`
+  on macOS, `/bin/date -d @<epoch> ...` on Linux (absolute paths, not PATH).
+  `Intl`'s short names follow the display language (an English Mac in Asia/Tokyo
+  gets `GMT+9`; tzdata says `JST`). Date, time and zone come from the one call:
+  V8 and the C library can read the same `TZ` differently (a POSIX rule string
+  shifted the hour by five in a test), so mixing `Date` hours with a date(1) zone
+  can pair the wrong two. `Date` + `Intl` is only the fallback, which is what
+  Windows gets. Measured on Linux with Node
+  (Asia/Tokyo `JST` vs Intl `GMT+9`, Europe/London `BST` vs `GMT+1`, Australia/Sydney
+  `AEDT` vs `GMT+11`); not yet confirmed inside the packaged app on a Mac.
+
 ## License notices (THIRD-PARTY-NOTICES.txt)
 
 - `LICENSE` (MIT, Cyberneura) and `THIRD-PARTY-NOTICES.txt` are both in `build.files`
   and are bundled into app.asar. They are shown via **Third-Party Licenses** in the
-  macOS app menu (right below About), the Help menu on other OSes, and the tray menu
-  in menubar mode (a window without a preload that `loadFile`s the text as-is), and
-  via `--license` (stdout).
+  macOS app menu, the Help menu on other OSes, and the tray menu in menubar mode,
+  each time right below About (a window without a preload that `loadFile`s the
+  text as-is), and via `--license` (stdout).
 - **When adding or upgrading a dependency, rerun `pnpm notices`
   (`scripts/generate-third-party-notices.sh`) and commit the result.** The same applies
   when upgrading Electron. `pnpm test` detects stale output with `--check` and fails.
@@ -165,7 +192,7 @@ release, then verified) and `publish`. Points that are not obvious:
 ## Testing
 
 `src/cli.js`, `src/targets.js`, `src/scripts.js`, `src/qrcode.js`,
-`src/images.js`, and `src/notices.js` have no Electron imports so they can run under `node --test`. Keep new pure logic in
+`src/images.js`, `src/notices.js`, and `src/build-info.js` have no Electron imports so they can run under `node --test`. Keep new pure logic in
 those files rather than in `main.js`, and add cases to `test/`.
 
 ```shell
