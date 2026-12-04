@@ -12,13 +12,14 @@
     "start": "electron .",
     "postinstall": "node scripts/brand-dev-bundle.js",
     "devtools": "electron . --open-devtools",
-    "check": "node --check scripts/brand-dev-bundle.js && node --check src/main.js && node --check src/cli.js && node --check src/targets.js && node --check src/scripts.js && node --check src/settings.js && node --check src/images.js && node --check src/menubar.js && node --check src/qrcode.js && node --check src/navigation.js && node --check src/navigation-preload.js && node --check src/titlebar.js && node --check src/qr.js && node --check src/qr-preload.js && node --check src/notices.js && node --check src/build-info.js && node --check src/about.js && node --check scripts/write-build-info.js && node --check scripts/check-build-info.js && node --check bin/mullion.js && bash -n scripts/generate-third-party-notices.sh",
+    "check": "node --check scripts/brand-dev-bundle.js && node --check src/main.js && node --check src/cli.js && node --check src/targets.js && node --check src/scripts.js && node --check src/settings.js && node --check src/images.js && node --check src/menubar.js && node --check src/qrcode.js && node --check src/navigation.js && node --check src/navigation-preload.js && node --check src/titlebar.js && node --check src/qr.js && node --check src/qr-preload.js && node --check src/notices.js && node --check src/build-info.js && node --check src/about.js && node --check scripts/write-build-info.js && node --check scripts/check-build-info.js && node --check bin/mullion.js && bash -n scripts/generate-third-party-notices.sh && bash -n scripts/local-deploy.sh",
     "test": "node --test",
     "icns": "bash scripts/make-icns.sh",
     "pack": "pnpm run icns && node scripts/write-build-info.js && electron-builder --dir",
     "dist": "pnpm run icns && node scripts/write-build-info.js && electron-builder",
     "release": "bash scripts/release.sh",
-    "notices": "bash scripts/generate-third-party-notices.sh"
+    "notices": "bash scripts/generate-third-party-notices.sh",
+    "local-deploy": "bash scripts/local-deploy.sh"
   },
   "keywords": [
     "browser",
