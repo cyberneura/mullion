@@ -133,6 +133,13 @@ release, then verified) and `publish`. Points that are not obvious:
   (`CSC_IDENTITY_AUTO_DISCOVERY=false` skips signing cleanly instead of failing),
   so it is good for checking what went into the bundle and little else.
   Gatekeeper behaviour can only be judged on the notarized artefact from CI.
+- `pnpm local-deploy` (`scripts/local-deploy.sh`, also in `.j-menu.yaml`) is
+  the exception: it pins `CSC_NAME` to the Cyberneura Developer ID (the
+  keychain holds more than one) and notarizes through the `cyberneura-notary`
+  keychain profile, then replaces `/Applications/Mullion.app`. It builds the
+  host architecture only, not the universal dmg, and refuses to run while that
+  Mullion is running: Electron starts helper processes from the bundle path, so
+  a running copy would pick up the new bundle's helpers.
 
 ## About window
 

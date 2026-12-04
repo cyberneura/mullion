@@ -1,0 +1,9 @@
+menu:
+  - title: Build and install locally
+    help: >-
+      scripts/local-deploy.sh. Builds Mullion.app for this Mac's architecture,
+      signs it with the Cyberneura Developer ID, notarizes and staples it with
+      the cyberneura-notary keychain profile, then replaces
+      /Applications/Mullion.app. Quit Mullion first: it refuses to replace a
+      running copy. The next brew upgrade replaces this build.
+    shell: pnpm local-deploy
