@@ -12,6 +12,29 @@ menu bar instead of the dock.
 The name is the architectural term for the slender bar that divides a window
 into panes — the only part of a window you are meant not to notice.
 
+![A wind map in Mullion. Clicking the title shows the navigation bar, a new tab opens Wikipedia, and a right-click shows the page menu](docs/images/demo.gif)
+
+## What it can do
+
+**[See every feature with screenshots →](docs/features.md)**
+
+- **Only the page.** Above the page there is one thin bar with the window
+  buttons, the page's icon and its title. Nothing covers the page.
+- **Navigation bar on demand.** Click the title or press `Cmd+L` for the
+  address field, back, forward and the tabs. Click the page or press `Esc` and
+  it goes away.
+- **Scripts after load.** `--js` runs JavaScript and `--playwright` runs
+  Playwright code (`page.click`, `page.fill`, ...) after the page loads, for
+  example to start a player or close a banner.
+- **Menu bar mode.** `--menubar` shows the page as a small window under an
+  icon in the menu bar, with no Dock icon.
+- **Page menu.** Right-click for a screenshot of the page, opening it in your
+  default browser, a QR code of the address, or a restart.
+- **Stay on top, come back later.** `--always-on-top` keeps the window above
+  others, and `--restore` reopens the pages of the last session.
+- **Local files and HTML.** PDFs, images, video and HTML files open in
+  Chromium's viewers; `--html` and standard input show HTML you pass in.
+
 ## Install
 
 ```shell
@@ -294,6 +317,7 @@ src/build-info.js        build time and time zone name for About (unit tested)
 src/about.*              the About window renderer
 scripts/                 macOS bundle naming for development, the release, and the notices
 third-party/             license texts of assets vendored without a package
+docs/                    what Mullion can do, with screenshots (features.md)
 ```
 
 ## Releasing
